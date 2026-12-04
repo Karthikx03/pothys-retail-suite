@@ -1,0 +1,16 @@
+{
+  "name": "pothys-retail-suite",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Pothys Retail Suite – GST billing, POS and inventory management (React + Express + MongoDB)",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "seed": "npm run seed --prefix backend",
+    "dev": "concurrently -n api,web -c magenta,yellow \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "test": "npm test --prefix backend",
+    "build": "npm run build --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
