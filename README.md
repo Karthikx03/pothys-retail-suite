@@ -6,6 +6,10 @@
 
 MongoDB · Express 5 · React 19 · Node.js 22 · TypeScript · Tailwind CSS v4 · shadcn/ui
 
+### [▶ Try the live demo: pothys-retail-suite.vercel.app](https://pothys-retail-suite.vercel.app)
+
+Sign in as `admin` / `Admin@123`, `meena` / `Manager@123` or `ravi` / `Cashier@123` ([what each role can do](#13-installation-and-running))
+
 ![Dashboard](docs/screenshots/02-dashboard.png)
 
 </div>
@@ -287,13 +291,38 @@ Open **http://localhost:8080** and sign in with a demo account:
 | `JWT_SECRET` | dev-only fallback | **Required in production**: a long random string |
 | `JWT_EXPIRES_IN` | `8h` | Session length |
 | `CORS_ORIGIN` | `http://localhost:8080,http://localhost:5173` | Allowed front-end origins |
+| `DEMO_MODE` | `false` | When `true`, staff accounts, passwords and store settings become read-only (used by the public demo) |
 
-The frontend reads `VITE_API_URL` (default `http://localhost:5001/api`). For production, run `npm run build` and serve `frontend/dist` from any static host, then start the API with `npm start --prefix backend`.
+The frontend reads `VITE_API_URL`. It defaults to `http://localhost:5001/api` in development and to the same-origin `/api` in a production build.
+
+### Live deployment (Vercel + MongoDB Atlas)
+
+The public demo at **https://pothys-retail-suite.vercel.app** runs as a single Vercel project:
+
+- `frontend/` is built with Vite and served as static files, with every non-API path rewritten to `index.html` so client-side routes work on refresh.
+- `api/index.js` wraps the same Express app as a Vercel Function. It reuses one MongoDB connection across invocations, so warm requests skip the connection handshake.
+- Data lives in a MongoDB Atlas cluster. The database user has `readWrite` on the app database only.
+- `DEMO_MODE=true` keeps staff accounts, passwords and store settings read-only, so visitors can't lock each other out. Billing, payments, returns, stock and purchasing all work normally.
+
+To deploy your own copy:
+
+```bash
+npx vercel link
+npx vercel env add MONGODB_URI production   # your Atlas connection string
+npx vercel env add JWT_SECRET production    # a long random string
+npx vercel env add DEMO_MODE production     # optional: true
+MONGODB_URI="<atlas uri>" npm run seed      # load the demo data into Atlas
+npx vercel deploy --prod
+```
+
+`vercel.json` holds the build, function and rewrite settings. The API can also run as a long-lived server anywhere else with `npm start --prefix backend`.
 
 ## 14. Project structure
 
 ```
 pothys-retail-suite/
+├── api/index.js                # Vercel Function entry: wraps the Express app
+├── vercel.json                 # Build, function and rewrite settings for Vercel
 ├── backend/
 │   ├── src/
 │   │   ├── app.js              # Express app: middleware and route mounting

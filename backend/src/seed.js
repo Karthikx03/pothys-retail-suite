@@ -80,7 +80,9 @@ const AREAS = ['Nagercoil', 'Vadasery', 'Kottar', 'Marthandam', 'Thuckalay', 'Co
 async function main() {
   await connectDB();
   console.log('Clearing database…');
-  await mongoose.connection.db.dropDatabase();
+  // Empty each collection rather than dropping the database, so a least-privilege
+  // (readWrite) user on a hosted cluster can reseed too.
+  await Promise.all(mongoose.modelNames().map((n) => mongoose.model(n).deleteMany({})));
   await Promise.all(mongoose.modelNames().map((n) => mongoose.model(n).syncIndexes()));
   const settings = await getSettings();
   settings.defaultDueDays = 15;

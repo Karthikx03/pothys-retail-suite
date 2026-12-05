@@ -23,6 +23,8 @@ import activityRoutes from './routes/activity.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // Behind Vercel's / any reverse proxy: trust the first hop so rate limiting sees the real client IP.
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     cors({
@@ -40,6 +42,21 @@ export function createApp() {
   app.get('/api/health', (_req, res) =>
     res.json({ status: 'ok', db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected', time: new Date().toISOString() }),
   );
+
+  if (config.demoMode) {
+    const locked = [
+      ['POST', /^\/api\/auth\/change-password\/?$/],
+      ['POST', /^\/api\/users\/?$/],
+      ['PATCH', /^\/api\/users\/[^/]+\/?$/],
+      ['PUT', /^\/api\/settings\/?$/],
+    ];
+    app.use((req, res, next) => {
+      if (locked.some(([m, rx]) => req.method === m && rx.test(req.path))) {
+        return res.status(403).json({ message: 'Staff accounts and store settings are read-only in the live demo' });
+      }
+      next();
+    });
+  }
 
   app.use('/api/auth', authRoutes);
   const api = express.Router();

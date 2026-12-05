@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:5001/api";
+// Same-origin /api in production (Vercel serves the API beside the app); local API in development.
+const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? (import.meta.env.DEV ? "http://localhost:5001/api" : "/api");
 export const TOKEN_KEY = "pothys_token";
 
 export class ApiError extends Error {
